@@ -1,18 +1,18 @@
 package br.com.cotiinformatica.api_usuarios.controllers;
 
 
+import br.com.cotiinformatica.api_usuarios.components.JwtComponent;
 import br.com.cotiinformatica.api_usuarios.dtos.AutenticarUsuarioRequest;
 import br.com.cotiinformatica.api_usuarios.dtos.CriarUsuarioRequest;
 import br.com.cotiinformatica.api_usuarios.exceptions.AcessoNegadoException;
 import br.com.cotiinformatica.api_usuarios.exceptions.EmailJaCadastradoException;
 import br.com.cotiinformatica.api_usuarios.exceptions.SenhaInvalidaException;
 import br.com.cotiinformatica.api_usuarios.services.UsuarioService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/usuario")
@@ -20,6 +20,8 @@ public class UsuarioController {
 
     @Autowired
     private UsuarioService usuarioService;
+    @Autowired
+    private JwtComponent jwtComponent;
 
     @PostMapping("criar")
     public ResponseEntity<?> criar(@RequestBody CriarUsuarioRequest request) {
@@ -60,6 +62,21 @@ public class UsuarioController {
             return ResponseEntity.status(401).body(e.getMessage());
 
         } catch (Exception e) {
+            //HTTP 500 (INTERNAL SERVER ERROR)
+            return ResponseEntity.status(500).body(e.getMessage());
+        }
+    }
+
+    @GetMapping("obter-dados")
+    public ResponseEntity<?> obterDados(HttpServletRequest http) {
+        try {
+            var email = jwtComponent.getEmailUsuario(http);
+
+            var response = usuarioService.obterDadosUsuario(email);
+
+            return ResponseEntity.status(200).body(response);
+        }
+        catch(Exception e) {
             //HTTP 500 (INTERNAL SERVER ERROR)
             return ResponseEntity.status(500).body(e.getMessage());
         }

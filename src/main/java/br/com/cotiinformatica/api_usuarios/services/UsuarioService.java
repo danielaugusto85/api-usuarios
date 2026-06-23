@@ -1,15 +1,16 @@
 package br.com.cotiinformatica.api_usuarios.services;
 
-import br.com.cotiinformatica.api_usuarios.dtos.AutenticarUsuarioRequest;
-import br.com.cotiinformatica.api_usuarios.dtos.AutenticarUsuarioResponse;
-import br.com.cotiinformatica.api_usuarios.dtos.CriarUsuarioRequest;
-import br.com.cotiinformatica.api_usuarios.dtos.CriarUsuarioResponse;
+import br.com.cotiinformatica.api_usuarios.components.JwtComponent;
+import br.com.cotiinformatica.api_usuarios.dtos.*;
 import br.com.cotiinformatica.api_usuarios.entities.Usuario;
 import br.com.cotiinformatica.api_usuarios.exceptions.AcessoNegadoException;
 import br.com.cotiinformatica.api_usuarios.exceptions.EmailJaCadastradoException;
 import br.com.cotiinformatica.api_usuarios.exceptions.SenhaInvalidaException;
 import br.com.cotiinformatica.api_usuarios.repositories.PerfilRepository;
 import br.com.cotiinformatica.api_usuarios.repositories.UsuarioRepository;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -25,6 +26,9 @@ public class UsuarioService {
 
     @Autowired
     private PerfilRepository perfilRepository;
+
+    @Autowired
+    private JwtComponent jwtComponent;
 
     //Método para implementarmos um fluxo de autenticação
     //de usuário no sistema (login do usuário)
@@ -46,10 +50,9 @@ public class UsuarioService {
                 usuario.getEmail(),
                 perfil.getNome(),
                 LocalDateTime.now(),
-                "Seu token jwt será gerado aqui!"
+                jwtComponent.getAccessToken(usuario.getEmail(), perfil.getNome())
             );
         }
-
         throw new AcessoNegadoException();
     }
 
@@ -119,4 +122,26 @@ public class UsuarioService {
 
         return senha.matches(regex);
     }
+
+    //Método para retornar os dados do usuário autenticado
+    public DadosUsuarioResponse obterDadosUsuario(String email) throws Exception {
+
+        //Buscar no banco de dados o registro do usuário através do email
+        var usuario = usuarioRepository.obterPorEmail(email);
+
+        //buscar o perfil do usuário no banco de dados
+        var perfil = perfilRepository.obterPorId(usuario.getPerfilId());
+
+        //Retornar os dados
+        return new DadosUsuarioResponse(
+                usuario.getId(),
+                usuario.getNome(),
+                usuario.getEmail(),
+                perfil.getNome()
+        );
+    }
+
+
+
+
 }
